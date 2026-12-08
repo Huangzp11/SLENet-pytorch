@@ -67,11 +67,14 @@ python train.py \
 
 Run `python train.py --help` for the full list of arguments.
 
+The test set is evaluated only once, after the last epoch, so it never takes part in model
+selection; the checkpoint with the best validation accuracy is kept during training.
+
 Training writes to `logs/<timestamp>_SLENet_<stego_name>/`:
 
 | File | Content |
 | --- | --- |
-| `training_log.csv` | per-epoch train/val/test accuracy, loss, learning rate and GeM `p` |
+| `training_log.csv` | per-epoch train/val accuracy and loss, learning rate and GeM `p`; the last row holds the test result |
 | `training_info.txt` | hyper-parameters and optimizer/scheduler settings |
 | `best_model_<acc>.pth` | checkpoint with the best validation accuracy |
 | `tensorboard/` | TensorBoard event files (`tensorboard --logdir logs`) |
@@ -107,7 +110,7 @@ If you find this code useful in your research, please cite:
   journal   = {Signal Processing: Image Communication},
   volume    = {151},
   pages     = {117800},
-  year      = {2027},
+  year      = {2026},
   issn      = {0923-5965},
   doi       = {10.1016/j.image.2026.117800},
   publisher = {Elsevier}

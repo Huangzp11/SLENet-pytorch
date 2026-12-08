@@ -33,42 +33,6 @@ logging.basicConfig(
 )
 
 
-class EarlyStopping:
-    """Early stopping to prevent overfitting"""
-
-    def __init__(self, patience=10, min_delta=0, restore_best_weights=True):
-        self.patience = patience
-        self.min_delta = min_delta
-        self.restore_best_weights = restore_best_weights
-        self.counter = 0
-        self.best_score = None
-        self.early_stop = False
-        self.best_model_state = None
-
-    def __call__(self, val_accuracy, model):
-        score = val_accuracy
-
-        if self.best_score is None:
-            self.best_score = score
-            self.save_checkpoint(model)
-        elif score < self.best_score + self.min_delta:
-            self.counter += 1
-            print(f'EarlyStopping counter: {self.counter} out of {self.patience}')
-            if self.counter >= self.patience:
-                self.early_stop = True
-                if self.restore_best_weights:
-                    print('Restoring best model weights...')
-                    model.load_state_dict(self.best_model_state)
-        else:
-            self.best_score = score
-            self.save_checkpoint(model)
-            self.counter = 0
-
-    def save_checkpoint(self, model):
-        """Saves model state when validation accuracy improves"""
-        self.best_model_state = model.state_dict().copy()
-
-
 def create_dataloaders(opt):
     """Create dataloaders with optimized dataset."""
 
@@ -310,13 +274,6 @@ if __name__ == "__main__":
     DECAY_EPOCH = [200, 250, 280]
     scheduler = torch.optim.lr_scheduler.MultiStepLR(optimizer, milestones=DECAY_EPOCH, gamma=0.1)
 
-    # 初始化早停
-    # early_stopping = EarlyStopping(
-    #     patience=opt.early_stop_patience,
-    #     min_delta=opt.early_stop_min_delta,
-    #     restore_best_weights=opt.early_stop_restore_best_weights
-    # )
-
     # -------------------- Logging Setup --------------------
     # 从stego_path中提取隐写术名称
     stego_name = extract_stego_name(opt.stego_path)
@@ -356,7 +313,6 @@ if __name__ == "__main__":
         f.write(f"\nValidation Samples: {opt.val_size}")
         f.write(f"\nTest Samples: {opt.test_size}")
         f.write(f"\nData Loading: Shared Memory Optimized")
-        # f.write(f"\nEarly Stopping: Patience={opt.early_stop_patience}, Min Delta={opt.early_stop_min_delta}")
 
     # -------------------- Checkpoint Handling --------------------
     max_val_acc = 0.0  # Track best validation accuracy
@@ -382,7 +338,6 @@ if __name__ == "__main__":
 
     # 训练循环
     print("\nStarting training with optimized data loading...")
-    # print(f"Early stopping patience: {opt.early_stop_patience} epochs")
 
     # 添加内存监控
     if torch.cuda.is_available():
@@ -390,11 +345,6 @@ if __name__ == "__main__":
         print(f"Initial GPU memory usage: {initial_memory:.2f} GB")
 
     for epoch in range(START_EPOCH, opt.num_epochs + 1):
-        # 检查早停
-        # if early_stopping.early_stop:
-        #     print(f"Early stopping triggered at epoch {epoch}")
-        #     break
-
         # 训练阶段
         model.train()
         training_loss, training_accuracy = [], []
@@ -433,12 +383,6 @@ if __name__ == "__main__":
         # 学习率调度
         scheduler.step()
 
-        # 早停检查
-        # early_stopping(avg_val_acc, model)
-
-        # 每个epoch都运行测试
-        test_acc = test_model(model, test_loader, device)
-
         # 获取当前epoch的GeM p值
         gem_p_raw, gem_p_used = get_gem_p_value(model)
 
@@ -451,7 +395,6 @@ if __name__ == "__main__":
                 'model_state_dict': model.state_dict(),
                 'optimizer_state_dict': optimizer.state_dict(),
                 'val_acc': max_val_acc,
-                'test_acc': test_acc,
                 'gem_p_raw': gem_p_raw,
                 'gem_p_used': gem_p_used,
             }, best_model_path)
@@ -470,14 +413,14 @@ if __name__ == "__main__":
                 f"{avg_val_acc:.3f}",
                 f"{avg_train_loss:.4f}",
                 f"{avg_val_loss:.4f}",
-                f"{test_acc:.3f}",
+                "N/A",  # test_accuracy: only computed once, after the last epoch
                 f"{gem_p_raw:.6f}" if gem_p_raw is not None else "N/A",
                 f"{gem_p_used:.6f}" if gem_p_used is not None else "N/A",
                 current_time
             ])
 
         # Update TensorBoard
-        writer.add_scalars("Accuracy", {'train': avg_train_acc, 'val': avg_val_acc, 'test': test_acc}, epoch)
+        writer.add_scalars("Accuracy", {'train': avg_train_acc, 'val': avg_val_acc}, epoch)
         writer.add_scalars("Loss", {'train': avg_train_loss, 'val': avg_val_loss}, epoch)
         writer.add_scalar('Learning Rate', optimizer.param_groups[0]['lr'], epoch)
 
@@ -494,7 +437,6 @@ if __name__ == "__main__":
                 "train_loss": avg_train_loss,
                 "val_loss": avg_val_loss,
                 "val_acc": avg_val_acc,
-                "test_acc": test_acc,
                 "lr": optimizer.param_groups[0]['lr'],
                 "gem_p_raw": gem_p_raw,
                 "gem_p_used": gem_p_used,
@@ -507,7 +449,6 @@ if __name__ == "__main__":
                   f"Val Loss: {avg_val_loss:.4f} | "
                   f"Train Acc: {avg_train_acc:.3f}% | "
                   f"Val Acc: {avg_val_acc:.3f}% | "
-                  f"Test Acc: {test_acc:.3f}% | "
                   f"GeM p: {gem_p_raw:.6f} (used: {gem_p_used:.6f}) | "
                   f"Time: {time.time() - st_time:.1f}s")
         else:
@@ -516,7 +457,6 @@ if __name__ == "__main__":
                   f"Val Loss: {avg_val_loss:.4f} | "
                   f"Train Acc: {avg_train_acc:.3f}% | "
                   f"Val Acc: {avg_val_acc:.3f}% | "
-                  f"Test Acc: {test_acc:.3f}% | "
                   f"Time: {time.time() - st_time:.1f}s")
 
         # 如果p值小于1，给出警告
