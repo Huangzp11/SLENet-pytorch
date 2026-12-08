@@ -186,7 +186,7 @@ class MemoryMappedDataset(Dataset):
             "label": [torch.tensor(0, dtype=torch.long), torch.tensor(1, dtype=torch.long)]
         }
 
-# 保持原有的数据集类兼���性
+# 保持原有的数据集类兼容性
 class OpenCVNoTransformDataset(Dataset):
     """兼容原有接口的快速数据集"""
 

@@ -1,48 +1,62 @@
 """This module provides method to enter various input to the model training."""
+
 import argparse
 
 
 def arguments() -> str:
     """This function returns arguments."""
 
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        description="Train SLENet for spatial image steganalysis."
+    )
+
+    # -------------------- Dataset --------------------
     parser.add_argument(
         "--cover_path",
-        default=r"D:\dataset9\dataset9\cover\train",
+        default="./data/cover/train",
+        help="Directory of cover images used for training.",
     )
     parser.add_argument(
         "--stego_path",
-        default=r"D:\dataset9\dataset9\SUNIWARD04\train",
+        default="./data/stego/train",
+        help="Directory of stego images used for training.",
     )
     parser.add_argument(
         "--valid_cover_path",
-        default=r"D:\dataset9\dataset9\cover\valid",
+        default="./data/cover/valid",
+        help="Directory of cover images used for validation.",
     )
     parser.add_argument(
         "--valid_stego_path",
-        default=r"D:\dataset9\dataset9\SUNIWARD04\valid"
+        default="./data/stego/valid",
+        help="Directory of stego images used for validation.",
     )
     parser.add_argument(
         "--test_cover_path",
-        default=r"D:\dataset9\dataset9\cover\test",
+        default="./data/cover/test",
+        help="Directory of cover images used for test.",
     )
     parser.add_argument(
         "--test_stego_path",
-        default=r"D:\dataset9\dataset9\SUNIWARD04\test",
+        default="./data/stego/test",
+        help="Directory of stego images used for test.",
     )
+
+    # -------------------- Checkpoints --------------------
     parser.add_argument(
         "--checkpoints",
-        default=False,
+        action="store_true",
+        help="Save a checkpoint at the end of every epoch.",
     )
     parser.add_argument("--checkpoints_dir", default="./checkpoints/")
+
+    # -------------------- Optimization --------------------
     parser.add_argument("--batch_size", type=int, default=16)
     parser.add_argument("--num_epochs", type=int, default=300)
     parser.add_argument("--train_size", type=int, default=6000)
     parser.add_argument("--val_size", type=int, default=1000)
-    parser.add_argument('--test_size', type=int, default=3000)
+    parser.add_argument("--test_size", type=int, default=3000)
     parser.add_argument("--lr", type=float, default=0.002)
-    parser.add_argument("--test_model_path", type=str,
-                        default=r"C:\Users\hzp\Desktop\finlogs\对比试验\SLENet\SUNIWARD04\best_model_92.288.pth",
-                        help="Path to the .pth model file")
+
     opt = parser.parse_args()
     return opt

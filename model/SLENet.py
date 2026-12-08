@@ -1,16 +1,21 @@
+"""SLENet: A Super-Lightweight yet Efficient Network for image Steganalysis."""
+
+import os
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.nn.parameter import Parameter
 import numpy as np
-from torchinfo import summary
-from opts.options import arguments
 
-# SRM_npy1 = np.load('kernels/SRM3_3.npy')
-SRM_npy1 = np.load('kernels/SRM3_3.npy')
-SRM_npy2 = np.load('kernels/SRM5_5.npy')
+# SRM kernels are resolved relative to this file so that the model can be
+# imported from any working directory.
+KERNEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kernels")
+SRM3_PATH = os.path.join(KERNEL_DIR, "SRM3_3.npy")
+SRM5_PATH = os.path.join(KERNEL_DIR, "SRM5_5.npy")
 
-opt = arguments()
+SRM_npy1 = np.load(SRM3_PATH)
+SRM_npy2 = np.load(SRM5_PATH)
 
 
 class CA(nn.Module):
@@ -88,8 +93,8 @@ class SRMConv(nn.Module):
     def __init__(self):
         super(SRMConv, self).__init__()
         # 加载原始核
-        srm3 = np.load('kernels/SRM3_3.npy')  # shape: (25, 1, 3, 3)
-        srm5 = np.load('kernels/SRM5_5.npy')  # shape: (5, 1, 5, 5)
+        srm3 = np.load(SRM3_PATH)  # shape: (25, 1, 3, 3)
+        srm5 = np.load(SRM5_PATH)  # shape: (5, 1, 5, 5)
 
         # 将 3x3 核 zero-pad 到 5x5
         srm3_padded = np.pad(srm3, ((0, 0), (0, 0), (1, 1), (1, 1)), mode='constant')  # (25, 1, 5, 5)
@@ -301,7 +306,9 @@ if __name__ == "__main__":
     model_2_ec = model_2_ec.to(device)
     x = x.to(device)
 
-    # 使用torchinfo显示模型结构信息
+    # 使用torchinfo显示模型结构信息（仅在直接运行时需要，故延迟导入）
+    from torchinfo import summary
+
     summary(model_2_ec, input_size=(1, 1, 256, 256),
             col_names=["input_size", "output_size", "num_params", "kernel_size", "mult_adds"],
             verbose=1)

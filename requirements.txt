@@ -1,0 +1,7 @@
+torch>=1.12
+torchvision>=0.13
+numpy>=1.21
+opencv-python>=4.5
+tensorboard>=2.10
+# optional, only needed to print the model summary:
+# torchinfo
